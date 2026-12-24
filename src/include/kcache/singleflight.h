@@ -109,10 +109,10 @@ public:
         std::shared_ptr<void> guard(nullptr, [cleanup](void*) { cleanup(); });
 
         try {
-            Result val = func();
-            if (val.is_error && val.should_report_breaker) {
+            Result val = func();   
+            if (val.is_error && val.should_report_breaker) {// 真故障且需要上报
                 val.should_report_breaker = MarkFailureOnce(key, new_call);
-            } else if (!val.is_error) {
+            } else if (!val.is_error) {// 成功
                 val.should_report_breaker = true;
             }
             // 先锋线程正常完成：把结果写入 promise，所有正在等待 fut 的线程都会被唤醒。

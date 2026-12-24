@@ -151,13 +151,13 @@ bool KCacheGroup::InvalidateFromPeer(const std::string& key) {
 auto KCacheGroup::Fallback(const std::string& key) -> ByteViewOptional {
     // 优先返回 stale cache（过期但有效的旧数据）
     auto stale = stale_cache_->Get(key);
-    if (stale) {
+    if (stale) {// 返回旧数据
         ++status_.fallback_hits;
         spdlog::warn("[Fallback:{}] key={} served from stale cache", name_, key);
         return stale;
     }
     // 其次调用用户提供的 fallback getter
-    if (fallback_) {
+    if (fallback_) {// 
         auto val = fallback_(key);
         if (val) {
             ++status_.fallback_hits;

@@ -1,5 +1,7 @@
 #include "kcache/consistent_hash.h"
 
+#include <algorithm>
+
 #include <mutex>
 
 #include <fmt/base.h>

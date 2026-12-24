@@ -56,7 +56,7 @@ public:
           fallback_(fallback),
           breaker_(std::make_unique<CircuitBreaker>(name, cb_cfg)),
           getter_timeout_ms_(getter_timeout_ms),
-          fail_cooldown_ms_(fail_cooldown_ms),
+          fail_cooldown_ms_(fail_cooldown_ms),// 熔断冷却时间
           cache_ttl_ms_(cache_ttl_ms),
           stale_ttl_ms_(stale_ttl_ms)
         {}
@@ -80,7 +80,7 @@ public:
         stale_ttl_ms_ = other.stale_ttl_ms_;
         is_close_ = other.is_close_.load();
         // 转移原子量统计数据
-        status_.loads.store(other.status_.loads.load());
+        status_.loads.store(other.status_.loads.load());// 原子写
         status_.local_hits.store(other.status_.local_hits.load());
         status_.local_misses.store(other.status_.local_misses.load());
         status_.peer_hits.store(other.status_.peer_hits.load());
@@ -159,8 +159,8 @@ private:
     GroupStatus status_; // 记录该组运行状态
     int64_t getter_timeout_ms_{3000}; // getter 超时时间
     int64_t fail_cooldown_ms_{1000};  // SingleFlight 失败冷却期（ms）
-    int64_t cache_ttl_ms_{0};         // 缓存条目 TTL（ms），0 = 永不过期
-    int64_t stale_ttl_ms_{0};         // stale 缓存 TTL（ms），0 = 永不过期
+    int64_t cache_ttl_ms_{0};         // 缓存条目 TTL（ms），0 = 永不过期 直接返回缓存，不回源
+    int64_t stale_ttl_ms_{0};         // stale 缓存 TTL（ms），0 = 永不过期 尝试回源，成功则更新，失败返回过期数据
 };
 
 
