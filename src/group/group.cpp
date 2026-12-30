@@ -172,6 +172,7 @@ auto KCacheGroup::Fallback(const std::string& key) -> ByteViewOptional {
 auto KCacheGroup::Load(const std::string& key) -> ByteViewOptional {
     // 熔断器检查：Open 状态直接走降级
     auto permit = breaker_->Allow();
+    // 如果为nullopt
     if (!permit) {
         ++status_.circuit_breaks;
         spdlog::warn("[CircuitBreaker:{}] Open, key={} -> fallback", name_, key);
@@ -207,9 +208,9 @@ auto KCacheGroup::Load(const std::string& key) -> ByteViewOptional {
     // 1.真故障处理
     if (ret.is_error) {
         if (ret.should_report_breaker) {
-            breaker_->RecordFailure(*permit);
+            breaker_->RecordFailure(*permit);   // 我是第一个报告失败的 → 上报熔断器
         } else {
-            breaker_->Cancel(*permit);
+            breaker_->Cancel(*permit);          // 已经有人报过了 → 我的 permit 不算探测，归还名额
         }
         spdlog::error("Failed to load data for key: {}", key);
         // getter 真故障（超时/异常/数据库连接失败），走降级
@@ -299,7 +300,7 @@ auto KCacheGroup::LoadData(const std::string& key) -> SingleFlightResult {
                 // 这里记录异常到 shared state 后随 promise 生命周期自然释放。
                 prom->set_exception(std::current_exception());
             }
-        }).detach();
+        }).detach();// .detach()：让线程脱离管理——当前线程不等它。这是"超时能真正生效"的关键：如果 join，当前线程就得等 getter 跑完，超时没意义
     } catch (const std::system_error& e) {
         spdlog::error("[{}] failed to start getter worker for key={}: {}", name_, key, e.what());
         return {std::nullopt, true, SingleFlightErrorSource::PioneerFailure, true};

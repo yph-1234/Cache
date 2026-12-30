@@ -13,7 +13,7 @@ TEST(LRUCacheTest, TestGet) {
     // C++17新特性:std::optional就像一个盲盒，查数据都会返回一个盲盒
     // 没查到则返回std::nullopt
     // 查到了就可以调用ret.value()返回其中数据
-
+ 
     kcache::LRUCache cache{100, nullptr}; // 新建LRU缓存对象
     auto ret = cache.Get("1");  // 取Key值为1的数据
     // EXPECT_EQ：EXPECT期望值ret是否EQ(=)std::nullopt

@@ -24,7 +24,7 @@ class KCacheClient {
 public:
     // 构造函数：需要etcd服务集群的地址以及客户端名称
     // rpc_timeout_ms: 每次gRPC调用（Get/Set/Invalidate/Delete）的最长等待时间，
-    //   避免远端节点假死导致调用线程无限阻塞，默认200ms
+    // 避免远端节点假死导致调用线程无限阻塞，默认200ms
     // max_concurrent_streams: 每连接最大并发 HTTP/2 stream，0 表示不限制，推荐 256~512
     KCacheClient(const std::string& etcd_endpoints, const std::string& service_name = "kcache",
                  CircuitBreakerConfig cb_cfg = {},
@@ -82,7 +82,7 @@ private:
     std::chrono::milliseconds rpc_timeout_ms_{200};
 
     // ★ 每连接最大并发流：限制单条 gRPC 连接上的并发 stream 数量（HTTP/2 流控）
-    //   0 表示不限制（使用 gRPC 默认值 2147483647）
+    // 0 表示不限制（使用 gRPC 默认值 2147483647）
     int max_concurrent_streams_{0};
 };
 

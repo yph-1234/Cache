@@ -153,12 +153,14 @@ public:
     void Cancel(Permit permit) {
         std::lock_guard<std::mutex> lock(mutex_);
         if (permit != generation_ || state_ != CircuitState::HalfOpen || half_open_calls_ == 0) {
-            return;
+            return;// 三校验：permit 过期 / 不在半开 / 没名额可减 → 什么都不做
         }
 
-        --half_open_calls_;
+        --half_open_calls_;   // ← 归还名额
+
         if (half_open_successes_ >= cfg_.success_threshold &&
             half_open_successes_ == half_open_calls_) {
+            // 剩余名额全是成功、没有在飞探测 → 转 CLOSED 恢复
             state_ = CircuitState::Closed;
             ++generation_;
             consecutive_failures_ = 0;
@@ -201,7 +203,7 @@ private:
     Permit generation_{0};
     int64_t consecutive_failures_{0};
     int64_t open_time_ms_{0};
-    int64_t half_open_calls_{0};
+    int64_t half_open_calls_{0};// 熔断器进入 HALF_OPEN 之后，已经放行了多少个探测请求
     int64_t half_open_successes_{0};
     // 记录最近一次失败的时间戳，用于失败计数的时间窗口衰减
     int64_t last_failure_time_ms_{0};

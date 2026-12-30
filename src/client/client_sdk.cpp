@@ -323,8 +323,8 @@ auto KCacheClient::GetOrCreateChannel(const std::string& addr) -> std::shared_pt
         return it->second;
     }
     
-    // 如果没有，则创建新的 Channel 并存入连接池
-    // ★ 开启 gRPC KeepAlive：允许在 ××秒内没有收到对端响应时快速断开 TCP 连接，
+    //   如果没有，则创建新的 Channel 并存入连接池
+    //   ★ 开启 gRPC KeepAlive：允许在 ××秒内没有收到对端响应时快速断开 TCP 连接，
     //   配合 set_deadline 形成双层超时保护（应用层 deadline + 传输层 KeepAlive）。
     //   即使应用层 deadline 未命中（罕见极端情况），KeepAlive 也会在超时后关闭连接，
     //   避免调用线程永久挂死在半开 TCP 连接上。
