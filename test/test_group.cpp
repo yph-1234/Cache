@@ -125,7 +125,7 @@ TEST_F(CacheGroupTest, InvalidateFromPeerOnlyDeletesLocal) {
     // 失效后应回源一次
     EXPECT_EQ(call_count_["key3"], 1);
 }
-
+     
 // Invalidate 应同时删除 stale cache，避免失效后降级返回旧副本
 TEST_F(CacheGroupTest, InvalidateAlsoRemovesStaleCache) {
     CircuitBreakerConfig cfg;

@@ -166,6 +166,7 @@ TEST(ClientCircuitBreakerTest, PerNodeBreakerIndependent) {
     EXPECT_FALSE(breaker_a.Allow().has_value());
 }
 
+// 切换到 HalfOpen 的第一个请求也占用探测名额，名额用完后应拒绝后续请求。
 TEST(CircuitBreakerTest, HalfOpenTransitionConsumesFirstSlot) {
     CircuitBreakerConfig cfg;
     cfg.failure_threshold = 1;
@@ -179,6 +180,7 @@ TEST(CircuitBreakerTest, HalfOpenTransitionConsumesFirstSlot) {
     EXPECT_FALSE(cb.Allow().has_value());
 }
 
+// 多线程同时请求 HalfOpen 熔断器时，允许通过的探测请求数不能超过配置上限。
 TEST(CircuitBreakerTest, ConcurrentHalfOpenAdmissionHonorsLimit) {
     CircuitBreakerConfig cfg;
     cfg.failure_threshold = 1;
@@ -196,11 +198,11 @@ TEST(CircuitBreakerTest, ConcurrentHalfOpenAdmissionHonorsLimit) {
     threads.reserve(kThreads);
     for (int i = 0; i < kThreads; ++i) {
         threads.emplace_back([&] {
-            while (!start.load(std::memory_order_acquire)) {
-                std::this_thread::yield();
+            while (!start.load(std::memory_order_acquire)) {   // ① 自旋等起跑信号
+                std::this_thread::yield();                      //    让出 CPU，别空转烧满
             }
-            if (cb.Allow().has_value()) {
-                admitted.fetch_add(1, std::memory_order_relaxed);
+            if (cb.Allow().has_value()) {                      // ② 信号来了 → 同时抢 permit
+                admitted.fetch_add(1, std::memory_order_relaxed);  // ③ 抢到就计数
             }
         });
     }
@@ -212,6 +214,7 @@ TEST(CircuitBreakerTest, ConcurrentHalfOpenAdmissionHonorsLimit) {
     EXPECT_EQ(admitted.load(), cfg.half_open_max_calls);
 }
 
+// 状态切换前取得的旧许可不能影响新一轮 HalfOpen 探测，更不能使熔断器提前恢复。
 TEST(CircuitBreakerTest, OldPermitCannotRecoverNewGeneration) {
     CircuitBreakerConfig cfg;
     cfg.failure_threshold = 1;
@@ -230,6 +233,7 @@ TEST(CircuitBreakerTest, OldPermitCannotRecoverNewGeneration) {
     EXPECT_EQ(cb.State(), CircuitState::Closed);
 }
 
+// HalfOpen 即使已有探测成功，也要等待已放行的其他探测；后续探测失败时重新熔断。
 TEST(CircuitBreakerTest, HalfOpenWaitsForEveryAdmittedProbe) {
     CircuitBreakerConfig cfg;
     cfg.failure_threshold = 1;
@@ -248,6 +252,7 @@ TEST(CircuitBreakerTest, HalfOpenWaitsForEveryAdmittedProbe) {
     EXPECT_EQ(cb.State(), CircuitState::Open);
 }
 
+// 取消 HalfOpen 探测后应归还名额，让后续探测请求通过并在成功后恢复 Closed。
 TEST(CircuitBreakerTest, CancelReturnsHalfOpenSlot) {
     CircuitBreakerConfig cfg;
     cfg.failure_threshold = 1;
@@ -265,6 +270,7 @@ TEST(CircuitBreakerTest, CancelReturnsHalfOpenSlot) {
     EXPECT_EQ(cb.State(), CircuitState::Closed);
 }
 
+// 同一 key 的并发请求共享 SingleFlight 结果时，只有一个请求负责向熔断器上报。
 TEST(SingleFlightCircuitBreakerTest, SharedResultHasSingleBreakerReportOwner) {
     SingleFlight single_flight;
     std::promise<void> pioneer_entered;
